@@ -6,7 +6,6 @@
 <title>Intercambio navideño</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#10291f">
 <meta name="description" content="Saca tu papelito del gorro y descubre a quién le regalas en el intercambio navideño.">
 <meta name="theme-color" content="#b3202d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1013,10 +1012,12 @@ $('#addForm').addEventListener('submit', async e => {
   if (!n) { msg.textContent = 'Escribe un nombre.'; return $('#fName').focus(); }
   if (info.people.some(p => p.name.toLowerCase() === n.toLowerCase())) { msg.textContent = `${n} ya está en la lista.`; return $('#fName').focus(); }
   if (info.people.length >= 60) { msg.textContent = 'La lista ya tiene 60 personas.'; return; }
+  const stale = !info.people.length && info.drawn;
   info.people.push({ id: 'p' + Date.now().toString(36) + randInt(1e6).toString(36), name: n });
   lastRemoved = null; $('#fName').value = ''; $('#fName').focus();
+  const old = stale ? resetDraw() : [];
   renderAll();
-  try { await savePub(); } catch (x) { fail(); }
+  try { await savePub(); if (stale) { await saveAdm(); await dropDraws(old); } } catch (x) { fail(); }
 });
 $('#plist').addEventListener('click', async e => {
   const rm = e.target.closest('[data-rm]'), undo = e.target.closest('[data-undo]');
@@ -1029,9 +1030,21 @@ $('#plist').addEventListener('click', async e => {
     info.people.splice(Math.min(lastRemoved.i, info.people.length), 0, lastRemoved.p);
     Object.assign(admin.manual, lastRemoved.man); lastRemoved = null;
   } else return;
+  let old = [];
+  if (!info.people.length && info.drawn) { old = resetDraw(); lastRemoved = null; }
   renderAll();
-  try { await savePub(); await saveAdm(); } catch (x) { fail(); }
+  try { await savePub(); await saveAdm(); await dropDraws(old); } catch (x) { fail(); }
 });
+// Lista vacía = empezar de cero: se borran el sorteo, los papelitos y los códigos viejos.
+// Devuelve los papelitos viejos para borrarlos después de guardar la lista.
+function resetDraw(){
+  const ids = info.drawn ? info.drawn.ids || [] : [];
+  delete info.drawn;
+  admin.codes = {}; admin.drawnManual = '{}'; admin.manual = {};
+  $('#drawMsg').textContent = '';
+  return ids;
+}
+async function dropDraws(ids){ for (const id of ids) { try { await db.doc('draw/' + id).delete(); } catch (x) {} } }
 function manualError(){
   const seen = {};
   for (const [g, r] of Object.entries(admin.manual)) {
