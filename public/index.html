@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Intercambio navideño</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#10291f">
 <meta name="description" content="Saca tu papelito del gorro y descubre a quién le regalas en el intercambio navideño.">
 <meta name="theme-color" content="#b3202d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -751,6 +754,8 @@ function fmtTime(s){
 const clean = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const nameOf = id => (info.people.find(p => p.id === id) || {}).name || '';
 const sig = () => info.people.map(p => p.id).sort().join(',');
+// "100" o "q100 c/u" se muestran como "Q100" y "Q100 c/u"; si ya trae otra moneda o texto, se deja igual.
+const money = b => /^\d/.test(b) ? 'Q' + b : /^q\s?\d/i.test(b) ? 'Q' + b.slice(1).trim() : b;
 function normInfo(d){
   const o = { people: [] };
   if (!d || typeof d !== 'object') return o;
@@ -802,7 +807,7 @@ function renderFacts(){
   const f = [];
   if (info.date) f.push(['Cuándo', fmtDate(info.date) + (info.time ? ', ' + fmtTime(info.time) : '')]);
   if (info.place) f.push(['Dónde', info.place]);
-  if (info.budget) f.push(['Cuánto', info.budget]);
+  if (info.budget) f.push(['Cuánto', money(info.budget)]);
   const ul = $('#facts');
   ul.innerHTML = f.map(([k, v], i) => `<li style="--t:${[-1.5, 1, -.5][i]}deg"><b>${k}</b>${esc(v)}</li>`).join('');
   ul.hidden = !f.length;
@@ -1097,7 +1102,7 @@ function message(p, code){
   L.push(`Entra aquí: ${location.origin}/`, 'toca tu nombre, escribe el código y saca tu papelito.');
   if (info.date) L.push('', `Cuándo: ${fmtDate(info.date)}${info.time ? ', ' + fmtTime(info.time) : ''}`);
   if (info.place) L.push(`Dónde: ${info.place}`);
-  if (info.budget) L.push(`Presupuesto: ${info.budget}`);
+  if (info.budget) L.push(`Presupuesto: ${money(info.budget)}`);
   L.push('', 'No se lo enseñes a nadie.');
   return L.join('\n');
 }

@@ -197,6 +197,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/healthz') return json(res, 200, { ok: true });
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (url.pathname === '/favicon.ico') url.pathname = '/apple-touch-icon.png';
     return await serveStatic(req, res, url);
   } catch (e) {
     const code = e && (e.code === 413 || e.code === 400) ? e.code : 500;
